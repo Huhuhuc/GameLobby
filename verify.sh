@@ -15,14 +15,14 @@ IMAGE="${LOBBY_IMAGE:-gamelobby-verify:latest}"
 export LOBBY_IMAGE="$IMAGE"
 
 run_check() {
-  docker compose -p "$PROJECT" run --rm --no-deps check "$@"
+  docker compose --profile test -p "$PROJECT" run --rm --no-deps check "$@"
 }
 
 echo "== algorithm tests (C++ matcher + Elo, inside lobby container with /tmp/matcher.so) =="
 docker compose -p "$PROJECT" exec -T lobby python3 -u tests/algorithm.py
 
 echo "== end-to-end integration tests (Moon -> lobby -> GameNet -> MySQL/Redis) =="
-docker compose -p "$PROJECT" run --rm check python3 -u tests/integration.py
+docker compose --profile test -p "$PROJECT" run --rm check python3 -u tests/integration.py
 
 echo "== reconciliation: MySQL players == Redis leaderboard =="
 run_check python3 -u tests/verify_result.py

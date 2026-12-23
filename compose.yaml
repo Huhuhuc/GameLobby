@@ -62,6 +62,7 @@ services:
       timeout: 2s
       retries: 30
   check:
+    profiles: ["test"]
     image: ${LOBBY_IMAGE:-gamelobby-verify:latest}
     network_mode: service:lobby
     user: "65534"

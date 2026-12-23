@@ -41,8 +41,8 @@ jobs:
           export MOON_RUNTIME=./OpenSource/runtime
           docker compose -p glabtest up -d --wait
           docker compose -p glabtest exec -T lobby python3 -u tests/algorithm.py
-          docker compose -p glabtest run --rm check python3 -u tests/integration.py
-          docker compose -p glabtest run --rm --no-deps check python3 -u tests/verify_result.py
+          docker compose -p glabtest --profile test run --rm check python3 -u tests/integration.py
+          docker compose -p glabtest --profile test run --rm --no-deps check python3 -u tests/verify_result.py
 
       - name: Cleanup
         if: always()
