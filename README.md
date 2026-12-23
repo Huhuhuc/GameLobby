@@ -23,17 +23,17 @@ workspace/
 └── OpenSource/runtime/    # Moon 发布包运行时（含 moon、lualib、libc6.deb；Linux x86_64）
 ```
 
-Moon 上游是 [sniper00/moon](https://github.com/sniper00/moon)。本仓库只分发自己的 Lua 脚本；
-运行时和 GameNet 按上述位置挂载，不随 GameLobby 提交。默认 `LOBBY_IMAGE` 是本机可复用的验证镜像名；
-其他机器请先运行 `docker build -t gamelobby-verify .`，再设 `LOBBY_IMAGE=gamelobby-verify:latest`。
-GameNet 的 `Dockerfile.verify` 可作为参考，仓库本身不需要额外设置镜像。
+Moon 上游是 [sniper00/moon](https://github.com/sniper00/moon)，从发布包下载
+[Linux runtime](https://github.com/sniper00/moon/releases/download/prebuilt/moon-linux.zip) 后解压到上述位置。
+本仓库分发自己的 Lua 脚本，不提交运行时；`compose.yaml` 依赖相邻的 `../GameNet` 和 `../OpenSource/runtime` 挂载。
+镜像名默认为 `gamelobby-verify:latest`，按下方步骤构建即可。
 
 ```sh
 git clone https://github.com/Huhuhuc/GameNet.git
 git clone https://github.com/Huhuhuc/GameLobby.git
 # 准备好 workspace/OpenSource/runtime 后：
 cd GameLobby
-docker build -t gamelobby-verify .
+docker build -t gamelobby-verify:latest .
 export LOBBY_IMAGE=gamelobby-verify:latest
 docker compose -p glabtest up -d --wait
 sh verify.sh                      # 算法单测 + 全流程集成 + MySQL/Redis 对账

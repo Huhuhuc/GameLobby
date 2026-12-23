@@ -20,7 +20,7 @@ services:
       interval: 1s
       retries: 30
   lobby:
-    image: ${LOBBY_IMAGE:-gamenet-check-61ed055c4da14835b74a8881dcb5ae7a-verify:latest}
+    image: ${LOBBY_IMAGE:-gamelobby-verify:latest}
     user: "65534"
     working_dir: /project
     environment:
@@ -57,7 +57,7 @@ services:
       - ./moon:/scripts:ro
     command: ["sh","-ec","cp -r /runtime /tmp/game; cd /tmp/game; chmod +x moon; cp -r /scripts lobby; dpkg-deb -x libc6.deb /tmp/glibc; exec /tmp/glibc/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path /tmp/glibc/usr/lib/x86_64-linux-gnu ./moon lobby/main.lua"]
   check:
-    image: ${LOBBY_IMAGE:-gamenet-check-61ed055c4da14835b74a8881dcb5ae7a-verify:latest}
+    image: ${LOBBY_IMAGE:-gamelobby-verify:latest}
     network_mode: service:lobby
     user: "65534"
     working_dir: /project

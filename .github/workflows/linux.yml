@@ -1,0 +1,47 @@
+name: Linux integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout GameLobby
+        uses: actions/checkout@v4
+
+      - name: Checkout GameNet
+        uses: actions/checkout@v4
+        with:
+          repository: Huhuhuc/GameNet
+          ref: 02f95832c51cce8c4198693e505bbf2bfc6e13f1
+          path: ../GameNet
+
+      - name: Build GameLobby verification image
+        run: docker build -t gamelobby-verify:latest .
+
+      - name: Fetch Moon runtime
+        run: |
+          mkdir -p ../OpenSource/runtime
+          curl -fsSL --retry 3 -o moon-linux.zip \
+            https://github.com/sniper00/moon/releases/download/prebuilt/moon-linux.zip
+          unzip -q moon-linux.zip -d ../OpenSource/runtime
+          chmod +x ../OpenSource/runtime/moon
+
+      - name: Run GameLobby algorithm + end-to-end tests
+        run: |
+          export LOBBY_IMAGE=gamelobby-verify:latest
+          docker compose -p glabtest up -d --wait
+          docker compose -p glabtest exec -T lobby python3 -u tests/algorithm.py
+          docker compose -p glabtest run --rm check python3 -u tests/integration.py
+          docker compose -p glabtest run --rm --no-deps check python3 -u tests/verify_result.py
+
+      - name: Cleanup
+        if: always()
+        run: docker compose -p glabtest down --volumes --remove-orphans || true

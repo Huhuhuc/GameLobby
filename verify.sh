@@ -11,7 +11,8 @@
 set -eu
 cd "$(dirname "$0")"
 PROJECT=glabtest
-IMAGE="${LOBBY_IMAGE:-gamenet-check-61ed055c4da14835b74a8881dcb5ae7a-verify:latest}"
+IMAGE="${LOBBY_IMAGE:-gamelobby-verify:latest}"
+export LOBBY_IMAGE="$IMAGE"
 
 run_check() {
   docker compose -p "$PROJECT" run --rm --no-deps check "$@"
