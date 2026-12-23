@@ -1,0 +1,79 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: lobby
+      MYSQL_USER: lobby
+      MYSQL_PASSWORD: local_demo_only
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -ulobby -plocal_demo_only lobby -e 'SELECT 1'"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    volumes:
+      - sql:/var/lib/mysql
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 1s
+      retries: 30
+  lobby:
+    image: ${LOBBY_IMAGE:-gamenet-check-61ed055c4da14835b74a8881dcb5ae7a-verify:latest}
+    user: "65534"
+    working_dir: /project
+    environment:
+      MYSQL_PASSWORD: local_demo_only
+      PYTHONPATH: /project/src:/net/tests
+      PYTHONDONTWRITEBYTECODE: "1"
+      BATTLE_SECONDS: ${BATTLE_SECONDS:-45}
+      CONFIRM_SECONDS: ${CONFIRM_SECONDS:-10}
+      QUEUE_SECONDS: ${QUEUE_SECONDS:-90}
+      RECORDS: /records
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/project:ro
+      - ../GameNet:/net:ro
+      - ./records:/records
+    command: ["sh","scripts/start.sh"]
+    healthcheck:
+      test: ["CMD","python3","-c","import socket;socket.create_connection(('127.0.0.1',8890),1).close()"]
+      interval: 2s
+      retries: 90
+  moon:
+    image: debian:bookworm-slim
+    user: "65534"
+    network_mode: service:lobby
+    depends_on:
+      lobby:
+        condition: service_healthy
+    volumes:
+      - ../OpenSource/runtime:/runtime:ro
+      - ./moon:/scripts:ro
+    command: ["sh","-ec","cp -r /runtime /tmp/game; cd /tmp/game; chmod +x moon; cp -r /scripts lobby; dpkg-deb -x libc6.deb /tmp/glibc; exec /tmp/glibc/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path /tmp/glibc/usr/lib/x86_64-linux-gnu ./moon lobby/main.lua"]
+  check:
+    image: ${LOBBY_IMAGE:-gamenet-check-61ed055c4da14835b74a8881dcb5ae7a-verify:latest}
+    network_mode: service:lobby
+    user: "65534"
+    working_dir: /project
+    environment:
+      MYSQL_PASSWORD: local_demo_only
+      PYTHONPATH: /project/src
+      PYTHONDONTWRITEBYTECODE: "1"
+    depends_on:
+      moon:
+        condition: service_started
+    volumes:
+      - .:/project:ro
+    command: ["python3","-u","tests/integration.py"]
+networks:
+  default:
+    internal: true
+volumes:
+  sql: {}
+
