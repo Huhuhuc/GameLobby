@@ -26,7 +26,7 @@ workspace/
 Moon 上游是 [sniper00/moon](https://github.com/sniper00/moon)，从发布包下载
 [Linux runtime](https://github.com/sniper00/moon/releases/download/prebuilt/moon-linux.zip) 后解压到上述位置。
 本仓库分发自己的 Lua 脚本，不提交运行时；`compose.yaml` 依赖相邻的 `../GameNet` 和 `../OpenSource/runtime` 挂载。
-镜像名默认为 `gamelobby-verify:latest`，按下方步骤构建即可。
+Moon 容器使用 `debian:trixie-slim`（glibc ≥ 2.38），因为上游的 `moon-linux.zip` 需要该版本。镜像名默认为 `gamelobby-verify:latest`，按下方步骤构建即可。
 
 ```sh
 git clone https://github.com/Huhuhuc/GameNet.git

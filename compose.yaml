@@ -46,7 +46,7 @@ services:
       interval: 2s
       retries: 90
   moon:
-    image: debian:bookworm-slim
+    image: debian:trixie-slim
     user: "65534"
     network_mode: service:lobby
     depends_on:
@@ -55,7 +55,7 @@ services:
     volumes:
       - ${MOON_RUNTIME:-../OpenSource/runtime}:/runtime:ro
       - ./moon:/scripts:ro
-    command: ["sh","-ec","cp -r /runtime /tmp/game; cd /tmp/game; chmod +x moon; cp -r /scripts lobby; dpkg-deb -x libc6.deb /tmp/glibc; exec /tmp/glibc/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path /tmp/glibc/usr/lib/x86_64-linux-gnu ./moon lobby/main.lua"]
+    command: ["sh","-ec","cp -r /runtime /tmp/game; cd /tmp/game; cp -r /scripts lobby; chmod +x moon; exec ./moon lobby/main.lua"]
     healthcheck:
       test: ["CMD","bash","-c","(exec 3<>/dev/tcp/127.0.0.1/8889) 2>/dev/null"]
       interval: 1s
