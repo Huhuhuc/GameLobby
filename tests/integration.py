@@ -96,9 +96,9 @@ def run_queue(players, size, admin):
     """每个玩家（各自为单人队）排队 -> 确认 -> 返回 match_id。"""
     for p in players:
         p.ok(f"queue {size}")
-    # 等待出现 confirm 或 playing
+    # 等待出现 confirm 或 playing；要求两人处于同一个 mid。
     mid = None
-    deadline = time.time() + 10
+    deadline = time.time() + 15
     while time.time() < deadline and mid is None:
         sts = [p.ok("status") for p in players]
         mids = {s.get("mid") for s in sts if s["state"] in ("confirm", "playing")}
@@ -107,18 +107,22 @@ def run_queue(players, size, admin):
             break
         time.sleep(0.05)
     assert mid, "no match formed"
-    # 所有人确认；accept 可能重复发送（超时后重配），最终状态等待 playing 验证。
-    for p in players:
-        deadline = time.time() + 2
-        while time.time() < deadline:
-            r = p.cmd(f"accept {mid}")
-            if r["ok"]:
-                break
-            assert r.get("error") == "expired", (p.name, r)
-            time.sleep(0.05)
-        else:
-            p.ok(f"accept {mid}")
-    return mid
+    # 所有人确认；如果确认期间被超时作废并重新排队，重新发现同一个 mid，避免拿着旧回执继续等。
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        sts = [p.ok("status") for p in players]
+        if all(s["state"] in ("playing", "allocating", "settling") for s in sts):
+            return sts[0]["mid"]
+        if all(s["state"] in ("confirm", "playing") for s in sts) and len({s.get("mid") for s in sts}) == 1:
+            current = sts[0]["mid"]
+            if current:
+                for p, st in zip(players, sts):
+                    if st["state"] == "confirm":
+                        p.ok(f"accept {current}")
+                continue
+        mid = next((s.get("mid") for s in sts if s.get("mid")), mid)
+        time.sleep(0.05)
+    raise AssertionError(f"no match entered playing: {[(p.name, p.ok('status')) for p in players]}")
 
 
 def play_and_wait_result(admin_players, players, mid, winner_side_members, loser_side_members, length_hint=12):

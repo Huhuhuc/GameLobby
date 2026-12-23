@@ -44,6 +44,10 @@ jobs:
           docker compose -p glabtest --profile test run --rm check python3 -u tests/integration.py
           docker compose -p glabtest --profile test run --rm --no-deps check python3 -u tests/verify_result.py
 
+      - name: Dump server logs on failure
+        if: failure()
+        run: docker compose -p glabtest logs --no-color lobby moon mysql 2>&1 || true
+
       - name: Cleanup
         if: always()
         run: docker compose -p glabtest down --volumes --remove-orphans || true
