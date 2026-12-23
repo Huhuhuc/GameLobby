@@ -39,7 +39,7 @@ services:
     volumes:
       - .:/project:ro
       - ${GAMENET_DIR:-../GameNet}:/net:ro
-      - ./records:/records
+      - records:/records
     command: ["sh","scripts/start.sh"]
     healthcheck:
       test: ["CMD","python3","-c","import socket;socket.create_connection(('127.0.0.1',8890),1).close()"]
@@ -82,4 +82,5 @@ networks:
     internal: true
 volumes:
   sql: {}
+  records: {}
 

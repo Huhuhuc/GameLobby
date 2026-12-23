@@ -84,7 +84,8 @@ docker compose -p glabtest down
 ```
 
 集成测试开始时会清空 MySQL `players/results` 与 Redis 榜单，排名断言可复现。
-每场对局的回放 `.gn` 在 `records/`，已由 GameNet `replay` 逐 tick 校验。
+每场对局的回放 `.gn` 写入 Docker 命名卷 `glabtest_records`（容器内 `/records`），已由 GameNet `replay` 逐 tick 校验。
+导出某场回放：`docker compose -p glabtest cp lobby:/records/<mid>.gn ./<mid>.gn`。
 
 ## 目录
 
