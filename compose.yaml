@@ -56,6 +56,11 @@ services:
       - ${MOON_RUNTIME:-../OpenSource/runtime}:/runtime:ro
       - ./moon:/scripts:ro
     command: ["sh","-ec","cp -r /runtime /tmp/game; cd /tmp/game; chmod +x moon; cp -r /scripts lobby; dpkg-deb -x libc6.deb /tmp/glibc; exec /tmp/glibc/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path /tmp/glibc/usr/lib/x86_64-linux-gnu ./moon lobby/main.lua"]
+    healthcheck:
+      test: ["CMD","bash","-c","(exec 3<>/dev/tcp/127.0.0.1/8889) 2>/dev/null"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
   check:
     image: ${LOBBY_IMAGE:-gamelobby-verify:latest}
     network_mode: service:lobby
@@ -67,7 +72,7 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
     depends_on:
       moon:
-        condition: service_started
+        condition: service_healthy
     volumes:
       - .:/project:ro
     command: ["python3","-u","tests/integration.py"]
