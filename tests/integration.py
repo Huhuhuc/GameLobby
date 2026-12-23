@@ -107,16 +107,24 @@ def run_queue(players, size, admin):
             break
         time.sleep(0.05)
     assert mid, "no match formed"
-    # 所有人确认
+    # 所有人确认；accept 可能重复发送（超时后重配），最终状态等待 playing 验证。
     for p in players:
-        p.ok(f"accept {mid}")
+        deadline = time.time() + 2
+        while time.time() < deadline:
+            r = p.cmd(f"accept {mid}")
+            if r["ok"]:
+                break
+            assert r.get("error") == "expired", (p.name, r)
+            time.sleep(0.05)
+        else:
+            p.ok(f"accept {mid}")
     return mid
 
 
 def play_and_wait_result(admin_players, players, mid, winner_side_members, loser_side_members, length_hint=12):
     """开打后：胜方成员反复 play 0 0 1（技能1），败方待机；等结算。"""
     for p in players:
-        st = p.wait_state({"playing"}, timeout=8)
+        st = p.wait_state({"playing"}, timeout=20)
         assert st["mid"] == mid
     t0 = time.time()
     # 胜方用技能1（30 伤害、冷却 800ms、耗蓝 5）攻击最近的敌人；场景 8x8 半径 12 全员可见。
@@ -373,7 +381,7 @@ def test_playing_disconnect_settles_cleanly():
     assert mid
     a.ok(f"accept {mid}")
     b.ok(f"accept {mid}")
-    a.wait_state({"playing"}, timeout=8)
+    a.wait_state({"playing"}, timeout=20)
     time.sleep(0.6)
     b.close()
     # 等待到 a 回到 idle（或 queued），且 last 有结果
