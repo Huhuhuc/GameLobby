@@ -21,22 +21,24 @@ jobs:
         with:
           repository: Huhuhuc/GameNet
           ref: 02f95832c51cce8c4198693e505bbf2bfc6e13f1
-          path: ../GameNet
+          path: GameNet
 
       - name: Build GameLobby verification image
         run: docker build -t gamelobby-verify:latest .
 
       - name: Fetch Moon runtime
         run: |
-          mkdir -p ../OpenSource/runtime
+          mkdir -p OpenSource/runtime
           curl -fsSL --retry 3 -o moon-linux.zip \
             https://github.com/sniper00/moon/releases/download/prebuilt/moon-linux.zip
-          unzip -q moon-linux.zip -d ../OpenSource/runtime
-          chmod +x ../OpenSource/runtime/moon
+          unzip -q moon-linux.zip -d OpenSource/runtime
+          chmod +x OpenSource/runtime/moon
 
       - name: Run GameLobby algorithm + end-to-end tests
         run: |
           export LOBBY_IMAGE=gamelobby-verify:latest
+          export GAMENET_DIR=./GameNet
+          export MOON_RUNTIME=./OpenSource/runtime
           docker compose -p glabtest up -d --wait
           docker compose -p glabtest exec -T lobby python3 -u tests/algorithm.py
           docker compose -p glabtest run --rm check python3 -u tests/integration.py
